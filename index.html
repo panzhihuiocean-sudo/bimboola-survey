@@ -1,0 +1,819 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>经济环境与学习行为研究</title>
+<style>
+:root {
+  --primary: #4f46e5; --primary-hover: #4338ca; --primary-light: #eef2ff;
+  --danger: #e11d48; --success: #059669; --warning: #d97706;
+  --bg: #f1f5f9; --card: #fff; --text: #1e293b; --text-muted: #64748b;
+  --border: #e2e8f0; --radius: 12px; --shadow: 0 1px 3px rgba(0,0,0,.08);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  background: var(--bg); color: var(--text); line-height: 1.7; min-height: 100vh;
+}
+.container { max-width: 780px; margin: 0 auto; padding: 20px 16px 60px; }
+
+/* Header */
+.header { text-align: center; padding: 28px 0 8px; }
+.header h1 { font-size: 1.35rem; color: var(--text); margin-bottom: 4px; }
+.header .sub { font-size: .85rem; color: var(--text-muted); }
+
+/* Progress bar */
+.progress-wrap { margin: 0 0 16px; }
+.progress-bar { height: 5px; background: var(--border); border-radius: 3px; overflow: hidden; }
+.progress-fill { height: 100%; background: var(--primary); border-radius: 3px; transition: width .35s; }
+.progress-text { text-align: right; font-size: .75rem; color: var(--text-muted); margin-top: 3px; }
+
+/* Screen */
+.screen { display: none; }
+.screen.active { display: block; }
+.card {
+  background: var(--card); border-radius: var(--radius); padding: 36px 32px;
+  box-shadow: var(--shadow); border: 1px solid var(--border);
+}
+.card h2 { font-size: 1.2rem; margin-bottom: 18px; text-align: center; color: var(--text); }
+.card h3 { font-size: 1rem; margin: 20px 0 8px; color: var(--text); }
+.card p { margin-bottom: 10px; font-size: .93rem; }
+
+/* Buttons */
+.btn-row { display: flex; gap: 10px; justify-content: center; margin-top: 22px; flex-wrap: wrap; }
+.btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  padding: 10px 28px; border: none; border-radius: 8px; font-size: .93rem;
+  font-weight: 600; cursor: pointer; transition: all .15s; font-family: inherit;
+}
+.btn-primary { background: var(--primary); color: #fff; }
+.btn-primary:hover { background: var(--primary-hover); transform: translateY(-1px); }
+.btn-primary:disabled { background: #a5b4fc; cursor: not-allowed; transform: none; }
+.btn-outline { background: #fff; color: var(--primary); border: 2px solid var(--primary); }
+.btn-outline:hover { background: var(--primary-light); }
+
+/* Chart */
+.chart-wrap { display: flex; align-items: flex-end; gap: 16px; justify-content: center; margin: 20px 0; height: 220px; padding: 0 8px; }
+.bar-col { display: flex; flex-direction: column; align-items: center; gap: 4px; flex: 1; max-width: 100px; }
+.bar { width: 100%; max-width: 72px; border-radius: 6px 6px 0 0; transition: height .5s ease; min-height: 8px; }
+.bar.mine { background: var(--danger); }
+.bar.other { background: #94a3b8; }
+.bar-label { font-size: .72rem; color: var(--text-muted); text-align: center; line-height: 1.3; }
+.bar-value { font-size: .7rem; color: var(--text-muted); }
+
+/* Table */
+.data-table { width: 100%; border-collapse: collapse; margin: 14px 0; font-size: .85rem; }
+.data-table th, .data-table td { border: 1px solid var(--border); padding: 8px 6px; text-align: center; }
+.data-table th { background: #f8fafc; font-weight: 600; font-size: .8rem; }
+.data-table .me { background: #fef2f2; font-weight: 600; }
+
+/* Likert */
+.likert-group { margin: 8px 0 14px; }
+.likert-item { display: flex; align-items: flex-start; gap: 10px; margin: 6px 0; }
+.likert-item .q-text { flex: 1; min-width: 0; font-size: .88rem; padding-top: 2px; }
+.likert-opts { display: flex; gap: 3px; flex-shrink: 0; }
+.likert-opts input { display: none; }
+.likert-opts label {
+  display: flex; align-items: center; justify-content: center;
+  width: 34px; height: 34px; border-radius: 50%; border: 2px solid var(--border);
+  cursor: pointer; font-size: .78rem; transition: all .15s; background: #fff;
+}
+.likert-opts input:checked + label { background: var(--primary); color: #fff; border-color: var(--primary); }
+.likert-opts label:hover { border-color: var(--primary); }
+.likert-anchors { display: flex; justify-content: space-between; font-size: .72rem; color: var(--text-muted); padding: 0 2px; margin-top: 2px; }
+
+/* Timer */
+.timer { text-align: center; font-size: 1.1rem; color: var(--danger); font-weight: 700; margin-bottom: 10px; }
+.timer.warn { animation: pulse 1s infinite; }
+@keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: .4; } }
+
+/* Difficulty buttons */
+.diff-btns { display: flex; gap: 8px; margin: 8px 0; }
+.diff-btn { flex: 1; padding: 10px; border: 2px solid var(--border); border-radius: 8px;
+  text-align: center; cursor: pointer; transition: all .15s; background: #fff; font-size: .88rem; font-family: inherit; }
+.diff-btn:hover { border-color: var(--primary); }
+.diff-btn.sel { border-color: var(--primary); background: var(--primary-light); color: var(--primary); font-weight: 600; }
+
+/* Question */
+.q-box { background: #f8fafc; padding: 14px 16px; border-radius: 8px; margin: 8px 0; border: 1px solid var(--border); }
+.q-box .q-type { font-size: .75rem; color: var(--text-muted); margin-bottom: 4px; }
+.opt-row { display: block; padding: 10px 12px; margin: 4px 0; border: 1px solid var(--border);
+  border-radius: 6px; cursor: pointer; transition: all .12s; font-size: .88rem; }
+.opt-row:hover { border-color: var(--primary); background: var(--primary-light); }
+.opt-row.chosen { border-color: var(--primary); background: var(--primary-light); font-weight: 600; }
+
+/* Textarea */
+textarea { width: 100%; padding: 10px 14px; border: 1px solid var(--border); border-radius: 8px;
+  font-size: .9rem; resize: vertical; min-height: 80px; font-family: inherit; line-height: 1.6; }
+textarea:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(79,70,229,.1); }
+.char-count { font-size: .75rem; color: var(--text-muted); text-align: right; margin-top: 2px; }
+
+/* Ladder */
+.ladder-wrap { display: flex; gap: 20px; justify-content: center; margin: 16px 0; }
+.ladder { display: flex; flex-direction: column; }
+.rung { width: 180px; height: 26px; display: flex; align-items: center; justify-content: center;
+  cursor: pointer; font-size: .78rem; border-radius: 4px; transition: all .12s; color: #fff; }
+.rung:nth-child(1) { background: #0f172a; } .rung:nth-child(2) { background: #1e293b; }
+.rung:nth-child(3) { background: #334155; } .rung:nth-child(4) { background: #475569; }
+.rung:nth-child(5) { background: #64748b; } .rung:nth-child(6) { background: #94a3b8; color: #1e293b; }
+.rung:nth-child(7) { background: #b0bec5; color: #1e293b; } .rung:nth-child(8) { background: #cfd8dc; color: #1e293b; }
+.rung:nth-child(9) { background: #e0e0e0; color: #1e293b; } .rung:nth-child(10) { background: #f5f5f5; color: #1e293b; }
+.rung:hover { opacity: .8; transform: scale(1.03); }
+.rung.picked { outline: 3px solid var(--danger); outline-offset: 2px; }
+
+/* Notice */
+.notice { background: #fffbeb; border: 1px solid #fcd34d; border-radius: 8px; padding: 12px 16px; margin: 12px 0; font-size: .85rem; }
+
+/* Feedback */
+.feedback { text-align: center; font-weight: 600; margin: 8px 0; min-height: 24px; }
+.feedback.correct { color: var(--success); }
+.feedback.wrong { color: var(--danger); }
+
+/* Select */
+select { padding: 8px 12px; border: 1px solid var(--border); border-radius: 6px; font-size: .88rem; font-family: inherit; background: #fff; }
+
+/* Responsive */
+@media (max-width: 600px) {
+  .card { padding: 24px 16px; }
+  .chart-wrap { height: 160px; gap: 8px; }
+  .bar-col { max-width: 56px; }
+  .likert-opts label { width: 28px; height: 28px; font-size: .7rem; }
+  .likert-item { flex-direction: column; gap: 4px; }
+  .rung { width: 140px; height: 22px; font-size: .7rem; }
+}
+</style>
+</head>
+<body>
+<div class="container">
+<div class="header"><h1>经济环境与学习行为研究</h1><p class="sub">Economic Environment & Learning Behavior Study</p></div>
+<div class="progress-wrap"><div class="progress-bar"><div class="progress-fill" id="progress-fill" style="width:0%"></div></div><div class="progress-text" id="progress-text">0 / 8</div></div>
+
+<!-- ============ SCREEN 0: WELCOME ============ -->
+<div class="screen active" id="scr-0"><div class="card">
+  <h2>欢迎参加本研究</h2>
+  <p>本研究旨在了解<strong>经济环境如何影响个体的学习目标与行为</strong>。全程约 <strong>20 分钟</strong>，请在安静的环境中用电脑完成（需要查看图表）。</p>
+  <div class="notice">
+    <strong>参与须知：</strong>
+    <ul style="margin:6px 0 0 16px;line-height:2;">
+      <li>所有回答将<strong>严格保密、匿名处理</strong>，仅用于学术研究</li>
+      <li>参与完全自愿，可随时退出，不会有任何不利后果</li>
+      <li>请认真阅读每段信息并如实作答，这对数据质量至关重要</li>
+      <li>本研究已通过伦理审查（联系人：research.team@example.com）</li>
+    </ul>
+  </div>
+  <div class="btn-row"><button class="btn btn-primary" onclick="goScreen(1)">我已知晓，同意参与</button></div>
+</div></div>
+
+<!-- ============ SCREEN 1: BIMBOOLA SCENARIO ============ -->
+<div class="screen" id="scr-1"><div class="card">
+  <h2>第一部分：了解 Bimboola 社会</h2>
+  <p>首先，请阅读关于一个虚构社会 <strong>Bimboola</strong> 的资料。Bimboola 是一个中等规模的国家，社会结构与现实国家相似。人们的收入分布在 <strong>5 个群体</strong>中。</p>
+  <p>你将被<strong>随机分配</strong>到其中某一个收入群体。请仔细阅读信息，想象<strong>你是 Bimboola 的一名居民</strong>，你的收入由你所在的群体决定。</p>
+  <div id="income-chart" class="chart-wrap"></div>
+  <table class="data-table" id="income-table"></table>
+  <p style="text-align:center;font-weight:700;color:var(--danger);margin-top:8px;" id="assignment-text"></p>
+  <div class="btn-row"><button class="btn btn-primary" onclick="goScreen(2)">我已了解，继续</button></div>
+</div></div>
+
+<!-- ============ SCREEN 2: IMMERSION ============ -->
+<div class="screen" id="scr-2"><div class="card">
+  <h2>第一部分续：了解你的生活</h2>
+  <p>请花一些时间想象你作为 <strong id="imm-group-label">Bimboola 第3组</strong> 居民的生活，回答以下问题（每道至少写 <strong>20 字</strong>）：</p>
+  <h3>问题一</h3>
+  <p style="font-size:.88rem;color:var(--text-muted);">与 Bimboola 中其他人的收入相比，你的收入处于什么位置？请描述你的感受。</p>
+  <textarea id="imm-q1" oninput="checkImmersion()" placeholder="请在此输入（至少20字）..."></textarea>
+  <p class="char-count" id="imm-c1">已输入 0 字</p>
+  <h3>问题二</h3>
+  <p style="font-size:.88rem;color:var(--text-muted);">你认为 Bimboola 最富有的人的生活与最贫穷的人的生活有何不同？</p>
+  <textarea id="imm-q2" oninput="checkImmersion()" placeholder="请在此输入（至少20字）..."></textarea>
+  <p class="char-count" id="imm-c2">已输入 0 字</p>
+  <h3>问题三</h3>
+  <p style="font-size:.88rem;color:var(--text-muted);">在这样的社会中，一个人要获得成功需要什么？</p>
+  <textarea id="imm-q3" oninput="checkImmersion()" placeholder="请在此输入（至少20字）..."></textarea>
+  <p class="char-count" id="imm-c3">已输入 0 字</p>
+  <div class="btn-row"><button class="btn btn-primary" id="btn-imm" disabled onclick="saveImmersion()">继续</button></div>
+</div></div>
+
+<!-- ============ SCREEN 3: PRIMING ============ -->
+<div class="screen" id="scr-3"><div class="card">
+  <h2>第一部分续：你的看法</h2>
+  <p style="font-size:.85rem;color:var(--text-muted);">1 = 完全不同意，7 = 完全同意</p>
+  <div id="priming-items"></div>
+  <div class="btn-row"><button class="btn btn-primary" id="btn-priming" disabled onclick="savePriming()">继续</button></div>
+</div></div>
+
+<!-- ============ SCREEN 4: TEST INTRO ============ -->
+<div class="screen" id="scr-4"><div class="card">
+  <h2>第二部分：Bimboola 职业能力评估（BCA）</h2>
+  <p>接下来，你将完成 Bimboola 社会用于<strong>选拔和晋升人才</strong>的标准测试——<strong>"Bimboola 职业能力评估"</strong>（Bimboola Career Assessment, BCA）。</p>
+  <div class="notice">
+    <strong>测试说明：</strong>
+    <ul style="margin:6px 0 0 16px;line-height:2;">
+      <li>共 <strong>12 道认知推理题</strong>（类比推理 + 阅读理解）</li>
+      <li>限时 <strong>5 分钟</strong></li>
+      <li>每道题前需选择难度：🟢 简单 / 🟡 中等 / 🔴 困难</li>
+      <li>成绩将与<strong>其他参与者</strong>比较，生成<strong>个人能力排名报告</strong></li>
+    </ul>
+  </div>
+  <div class="btn-row"><button class="btn btn-primary" onclick="startTest()">开始测试</button></div>
+</div></div>
+
+<!-- ============ SCREEN 5: TEST ============ -->
+<div class="screen" id="scr-5"><div class="card">
+  <h2>Bimboola 职业能力评估</h2>
+  <div class="timer" id="timer">剩余时间 5:00</div>
+  <p style="text-align:center;font-size:.85rem;color:var(--text-muted);" id="test-progress"></p>
+  <div id="diff-area"></div>
+  <div id="q-area"></div>
+  <div id="opt-area"></div>
+  <div class="feedback" id="test-fb"></div>
+  <div class="btn-row" id="test-nav"></div>
+</div></div>
+
+<!-- ============ SCREEN 6: TEST DONE ============ -->
+<div class="screen" id="scr-6"><div class="card">
+  <h2>测试完成</h2>
+  <p style="text-align:center;">你已完成 Bimboola 职业能力评估。系统正在生成你的能力报告……</p>
+  <p style="text-align:center;font-size:1.2rem;font-weight:700;color:var(--primary);margin:14px 0;" id="rank-display"></p>
+  <div class="btn-row"><button class="btn btn-primary" onclick="goScreen(7)">继续</button></div>
+</div></div>
+
+<!-- ============ SCREEN 7: AGQ-R (DV - BEFORE manipulation check per meta-analysis) ============ -->
+<div class="screen" id="scr-7"><div class="card">
+  <h2>第三部分：测试体验问卷</h2>
+  <p style="font-size:.85rem;color:var(--text-muted);">请根据你在<strong>刚才的 Bimboola 职业能力评估中</strong>的真实想法和感受作答。<br>1 = 完全不符合，7 = 完全符合</p>
+  <div id="agqr-items"></div>
+  <div class="btn-row"><button class="btn btn-primary" id="btn-agqr" disabled onclick="saveAGQR()">继续</button></div>
+</div></div>
+
+<!-- ============ SCREEN 8: MANIPULATION CHECK (AFTER DV per meta-analysis) ============ -->
+<div class="screen" id="scr-8"><div class="card">
+  <h2>第四部分：Bimboola 社会印象</h2>
+  <p style="font-size:.85rem;color:var(--text-muted);">请根据你对 Bimboola 社会的印象作答。（7 点评分）</p>
+  <div id="manip-items"></div>
+  <div class="btn-row"><button class="btn btn-primary" id="btn-manip" disabled onclick="saveManip()">继续</button></div>
+</div></div>
+
+<!-- ============ SCREEN 9: MEDIATORS ============ -->
+<div class="screen" id="scr-9"><div class="card">
+  <h2>第五部分：社会认知问卷</h2>
+  <p style="font-size:.85rem;color:var(--text-muted);">请根据你的真实想法回答。1 = 完全不同意，7 = 完全同意</p>
+  <h3>一、感知竞争性</h3>
+  <div id="comp-items"></div>
+  <h3>二、地位焦虑</h3>
+  <div id="anx-items"></div>
+  <div class="btn-row"><button class="btn btn-primary" id="btn-mediators" disabled onclick="saveMediators()">继续</button></div>
+</div></div>
+
+<!-- ============ SCREEN 10: SUBJECTIVE SES ============ -->
+<div class="screen" id="scr-10"><div class="card">
+  <h2>第六部分：社会地位感知</h2>
+  <p>请想象下面的梯子代表 <strong>Bimboola 社会</strong>中的地位等级：</p>
+  <p style="font-size:.83rem;color:var(--text-muted);">顶端（第 10 级）= 社会地位最高（最多财富、最好教育、最受尊重的工作）<br>底端（第 1 级）= 社会地位最低</p>
+  <p><strong>请点击梯级选择你在 Bimboola 社会中的位置：</strong></p>
+  <div class="ladder-wrap"><div class="ladder" id="ses-ladder"></div></div>
+  <p style="text-align:center;font-weight:600;color:var(--primary);" id="ses-pick"></p>
+  <div class="btn-row"><button class="btn btn-primary" id="btn-ses" disabled onclick="saveSES()">继续</button></div>
+</div></div>
+
+<!-- ============ SCREEN 11: DEMOGRAPHICS + SDO ============ -->
+<div class="screen" id="scr-11"><div class="card">
+  <h2>第七部分：基本信息</h2>
+  <div id="demo-items"></div>
+  <h3>社会态度</h3>
+  <p style="font-size:.78rem;color:var(--text-muted);">1 = 完全不同意，7 = 完全同意</p>
+  <div id="sdo-items"></div>
+  <div class="btn-row"><button class="btn btn-primary" id="btn-demo" disabled onclick="saveDemographics()">提交</button></div>
+</div></div>
+
+<!-- ============ SCREEN 12: DEBRIEF ============ -->
+<div class="screen" id="scr-12"><div class="card">
+  <h2>实验结束 · 感谢你的参与！</h2>
+  <div class="notice">
+    <strong>实验说明：</strong>
+    <p>本实验的真实目的是研究<strong>经济不平等如何影响个体的成就目标取向</strong>。</p>
+    <p>你所阅读的 <strong>Bimboola 是一个虚构社会</strong>。你被随机分配到<strong>高不平等组</strong>或<strong>低不平等组</strong>，但你本人的收入始终处于中间位置（第 3 组）。我们通过操纵收入分布的离散程度来研究<strong>不平等感知对学习目标和行为的影响</strong>。</p>
+    <p>如有疑问，请联系：research.team@example.com</p>
+  </div>
+  <div class="btn-row">
+    <button class="btn btn-primary" onclick="downloadData()">下载我的数据</button>
+  </div>
+  <p style="text-align:center;margin-top:14px;font-size:.82rem;color:var(--text-muted);">你已完成全部实验，可以关闭本页面。感谢你的贡献！</p>
+</div></div>
+
+</div><!-- /container -->
+
+<script>
+// ==================== GLOBAL STATE ====================
+const CONDITION = Math.random() < 0.5 ? 'high' : 'low';
+let currentScreen = 0;
+let timeLeft = 300; // 5 min
+let testTimer = null;
+let currentQ = 0;
+const totalQ = 12;
+let testAnswers = [];   // {difficulty, choice, correct}
+let difficultyChoices = [];
+let sesScore = null;
+const TOTAL_SCREENS = 13; // 0-12
+
+const DATA = {
+  condition: CONDITION,
+  timestamp: new Date().toISOString(),
+  immersion: {},
+  priming: {},
+  difficultyChoices: [],
+  testChoices: [],
+  testCorrect: [],
+  agqr: {},
+  manipCheck: {},
+  competitiveness: {},
+  statusAnxiety: {},
+  subjectiveSES: null,
+  demographics: {},
+  sdo: [],
+};
+
+// ==================== INCOME DATA ====================
+const INCOME_DATA = {
+  high: {
+    groups: ['第1组\n(最穷)','第2组','第3组\n(你)','第4组','第5组\n(最富)'],
+    incomes: [15000, 30000, 45000, 90000, 180000],
+    popPct: [20,20,20,20,20],
+    maxIncome: 180000
+  },
+  low: {
+    groups: ['第1组\n(最穷)','第2组','第3组\n(你)','第4组','第5组\n(最富)'],
+    incomes: [35000, 40000, 45000, 50000, 55000],
+    popPct: [20,20,20,20,20],
+    maxIncome: 55000
+  }
+};
+const D = INCOME_DATA[CONDITION];
+
+// ==================== TEST QUESTIONS ====================
+const QUESTIONS = [
+  {type:'analogy', stem:'医生 : 医院 :: 教师 : ?', opts:['操场','教室','办公室','图书馆'], ans:1},
+  {type:'analogy', stem:'苹果 : 水果 :: 轿车 : ?', opts:['轮胎','交通工具','高速公路','汽油'], ans:1},
+  {type:'analogy', stem:'作家 : 小说 :: 作曲家 : ?', opts:['钢琴','交响乐','乐谱','音乐会'], ans:1},
+  {type:'analogy', stem:'雨 : 洪水 :: 风 : ?', opts:['龙卷风','空气','凉爽','微风'], ans:0},
+  {type:'analogy', stem:'谨慎 : 鲁莽 :: 慷慨 : ?', opts:['大方','吝啬','善良','富裕'], ans:1},
+  {type:'analogy', stem:'催化剂 : 反应 :: 煽动者 : ?', opts:['叛乱','和平','选举','法律'], ans:0},
+  {type:'analogy', stem:'嗅觉 : 鼻子 :: 味觉 : ?', opts:['眼睛','舌头','耳朵','皮肤'], ans:1},
+  {type:'analogy', stem:'悖论 : 矛盾 :: 同义反复 : ?', opts:['重复','对立','新颖','谬误'], ans:0},
+  {type:'reading', stem:'研究表明，定期锻炼不仅能改善身体健康，还能显著提升心理健康水平。每周进行150分钟中等强度运动的人，其焦虑和抑郁水平明显低于久坐不动者。<br><br>问题：上述文字的主要观点是？', opts:['每周应锻炼150分钟','锻炼对身心健康有益','久坐会导致抑郁','中等强度运动最有效'], ans:1},
+  {type:'reading', stem:'在信息时代，注意力已成为一种稀缺资源。经济学家赫伯特·西蒙指出："信息的丰富导致注意力的贫乏。"当人们被海量信息包围时，深度思考的能力反而下降。<br><br>问题：西蒙的观点暗示了什么？', opts:['信息越多越好','信息过载损害深度思考','注意力不是经济资源','浅层信息比深度思考重要'], ans:1},
+  {type:'reading', stem:'社会网络理论认为，个体的社会资本不仅取决于直接联系的数量和质量，还取决于其"结构洞"——即连接不同社交圈子的能力。占据结构洞位置的人往往能获得更多样化的信息和机会。<br><br>问题：根据文段，"结构洞"指的是什么？', opts:['社交网络的缺口和缺陷','连接不同社交圈子的能力','个体社交关系的数量','社会资本的测量指标'], ans:1},
+  {type:'reading', stem:'行为经济学中的"前景理论"指出，人们在面对收益时表现出风险规避，而在面对损失时表现出风险寻求。这一不对称性源于"损失厌恶"——同等规模的损失带来的心理痛苦约为收益带来快乐的2倍。<br><br>问题：最能体现"损失厌恶"的行为是？', opts:['购买打折商品时感到愉悦','宁愿不赌也不想损失已有的100元','在股市上涨时追加投资','分散投资以降低整体风险'], ans:1},
+];
+
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length-1; i>0; i--) { const j = Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; }
+  return a;
+}
+const shuffledQ = shuffle(QUESTIONS);
+
+// ==================== NAVIGATION ====================
+function goScreen(n) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  const el = document.getElementById('scr-'+n);
+  if (el) el.classList.add('active');
+  currentScreen = n;
+  updateProgress();
+  window.scrollTo({top:0,behavior:'smooth'});
+  if (n===1) buildScenario();
+  if (n===3) buildPriming();
+  if (n===7) buildAGQR();
+  if (n===8) buildManipCheck();
+  if (n===9) buildMediators();
+  if (n===10) buildSES();
+  if (n===11) buildDemographics();
+}
+
+function updateProgress() {
+  const pct = Math.round((currentScreen/(TOTAL_SCREENS-1))*100);
+  document.getElementById('progress-fill').style.width = pct+'%';
+  document.getElementById('progress-text').textContent = currentScreen+' / '+(TOTAL_SCREENS-1);
+}
+
+// ==================== SCREEN 1: BIMBOOLA SCENARIO ====================
+function buildScenario() {
+  const chart = document.getElementById('income-chart');
+  chart.innerHTML = D.groups.map((g,i) => {
+    const h = (D.incomes[i]/D.maxIncome)*190;
+    const isMe = i===2;
+    return `<div class="bar-col">
+      <div class="bar ${isMe?'mine':'other'}" style="height:${h}px"></div>
+      <div class="bar-value">${(D.incomes[i]/1000).toFixed(0)}k</div>
+      <div class="bar-label">${g}</div>
+    </div>`;
+  }).join('');
+
+  const table = document.getElementById('income-table');
+  const hdr = '<tr><th></th>'+D.groups.map(g=>'<th>'+g.replace('\n',' ')+'</th>').join('')+'</tr>';
+  const incRow = '<tr><td><strong>年收入 (B$)</strong></td>'+D.incomes.map((v,i)=>`<td class="${i===2?'me':''}">${v.toLocaleString()}</td>`).join('')+'</tr>';
+  const popRow = '<tr><td><strong>人口比例</strong></td>'+D.popPct.map((v,i)=>`<td class="${i===2?'me':''}">${v}%</td>`).join('')+'</tr>';
+  const meRow = '<tr><td><strong>分配</strong></td>'+[0,1,2,3,4].map(i=>`<td class="${i===2?'me':''}">${i===2?'▲':''}</td>`).join('')+'</tr>';
+  table.innerHTML = hdr+incRow+popRow+meRow;
+
+  const condText = CONDITION==='high'
+    ? '收入差距<strong>极大</strong>：最富组收入是最穷组的 <strong>12 倍</strong>'
+    : '收入差距<strong>很小</strong>：各群体收入<strong>相对均衡</strong>';
+  document.getElementById('assignment-text').innerHTML =
+    `你被分配到 <strong>Bimboola 第3收入群体</strong>，年收入 <strong>45,000 Bimboola元</strong>。${condText}。`;
+  document.getElementById('imm-group-label').textContent = 'Bimboola 第3组';
+}
+
+// ==================== SCREEN 2: IMMERSION ====================
+function checkImmersion() {
+  ['imm-q1','imm-q2','imm-q3'].forEach((id,i)=>{
+    const v = document.getElementById(id).value;
+    document.getElementById('imm-c'+(i+1)).textContent = '已输入 '+v.length+' 字';
+  });
+  const done = ['imm-q1','imm-q2','imm-q3'].every(id=>document.getElementById(id).value.length>=20);
+  document.getElementById('btn-imm').disabled = !done;
+}
+
+function saveImmersion() {
+  DATA.immersion = {
+    q1: document.getElementById('imm-q1').value,
+    q2: document.getElementById('imm-q2').value,
+    q3: document.getElementById('imm-q3').value,
+  };
+  goScreen(3);
+}
+
+// ==================== SCREEN 3: PRIMING ====================
+function buildPriming() {
+  const items = [
+    '在 Bimboola，一个人即使努力工作，也很难改变自己的收入等级',
+    '在 Bimboola，人与人之间的收入差距是合理的',
+    '我能很好地代表 Bimboola 第3组的居民',
+  ];
+  document.getElementById('priming-items').innerHTML = items.map((q,i)=>`
+    <div class="likert-group">
+      <div class="likert-item"><span class="q-text"><strong>${i+1}.</strong> ${q}</span>
+        <div class="likert-opts">${[1,2,3,4,5,6,7].map(v=>`
+          <input type="radio" name="prim-${i}" id="prim-${i}-${v}" value="${v}" onchange="checkPriming()">
+          <label for="prim-${i}-${v}">${v}</label>`).join('')}
+        </div>
+      </div>
+      <div class="likert-anchors"><span>完全不同意</span><span>完全同意</span></div>
+    </div>
+  `).join('');
+}
+
+function checkPriming() {
+  const ok = [0,1,2].every(i=>document.querySelector('input[name="prim-'+i+'"]:checked'));
+  document.getElementById('btn-priming').disabled = !ok;
+}
+
+function savePriming() {
+  DATA.priming = { q1:+getRadio('prim-0'), q2:+getRadio('prim-1'), q3:+getRadio('prim-2') };
+  goScreen(4);
+}
+
+function getRadio(name) { const el=document.querySelector('input[name="'+name+'"]:checked'); return el?el.value:null; }
+
+// ==================== SCREEN 4-5: TEST ====================
+function startTest() {
+  goScreen(5);
+  currentQ = 0; testAnswers = []; difficultyChoices = []; timeLeft = 300;
+  for (let i=0;i<totalQ;i++) { testAnswers[i]={difficulty:null,choice:null,correct:false}; difficultyChoices[i]=null; }
+  renderTest();
+  testTimer = setInterval(()=>{
+    timeLeft--;
+    const m=Math.floor(timeLeft/60), s=timeLeft%60;
+    document.getElementById('timer').textContent='剩余时间 '+m+':'+String(s).padStart(2,'0');
+    if (timeLeft<=60) document.getElementById('timer').classList.add('warn');
+    if (timeLeft<=0) { clearInterval(testTimer); finishTest(); }
+  },1000);
+}
+
+function renderTest() {
+  const q = shuffledQ[currentQ];
+  document.getElementById('test-progress').textContent = '第 '+(currentQ+1)+' / '+totalQ+' 题';
+  document.getElementById('test-fb').textContent = '';
+
+  // Difficulty selection
+  if (difficultyChoices[currentQ]===null) {
+    document.getElementById('diff-area').innerHTML = `
+      <p style="margin-bottom:4px;"><strong>请选择本题难度：</strong></p>
+      <div class="diff-btns">
+        <div class="diff-btn" onclick="pickDiff('easy')">🟢 简单</div>
+        <div class="diff-btn" onclick="pickDiff('medium')">🟡 中等</div>
+        <div class="diff-btn" onclick="pickDiff('hard')">🔴 困难</div>
+      </div>`;
+    document.getElementById('q-area').innerHTML = '';
+    document.getElementById('opt-area').innerHTML = '';
+    document.getElementById('test-nav').innerHTML = '';
+  } else {
+    document.getElementById('diff-area').innerHTML = `<p style="font-size:.82rem;color:var(--text-muted);">已选难度：<strong>${difficultyChoices[currentQ]==='easy'?'简单':difficultyChoices[currentQ]==='medium'?'中等':'困难'}</strong></p>`;
+    const typeLabel = q.type==='analogy'?'【类比推理】':'【阅读理解】';
+    document.getElementById('q-area').innerHTML = `<div class="q-box"><span class="q-type">${typeLabel}</span><p style="margin-top:4px;">${q.stem}</p></div>`;
+    document.getElementById('opt-area').innerHTML = q.opts.map((o,i)=>{
+      const chosen = testAnswers[currentQ]&&testAnswers[currentQ].choice===i;
+      return `<div class="opt-row${chosen?' chosen':''}" onclick="pickAnswer(${i})">${'ABCD'[i]}. ${o}</div>`;
+    }).join('');
+
+    const hasAnswer = testAnswers[currentQ]&&testAnswers[currentQ].choice!==null;
+    const isLast = currentQ===totalQ-1;
+    document.getElementById('test-nav').innerHTML = `
+      ${currentQ>0?'<button class="btn btn-outline" onclick="prevQ()">上一题</button>':''}
+      ${isLast
+        ?`<button class="btn btn-primary" ${!hasAnswer?'disabled':''} onclick="finishTest()">完成测试</button>`
+        :`<button class="btn btn-primary" ${!hasAnswer?'disabled':''} onclick="nextQ()">下一题</button>`}`;
+  }
+}
+
+function pickDiff(d) {
+  difficultyChoices[currentQ] = d;
+  DATA.difficultyChoices[currentQ] = d;
+  testAnswers[currentQ].difficulty = d;
+  document.querySelectorAll('.diff-btn').forEach(b=>b.classList.remove('sel'));
+  document.querySelector('.diff-btn:nth-child('+({'easy':1,'medium':2,'hard':3}[d])+')').classList.add('sel');
+  setTimeout(renderTest,150);
+}
+
+function pickAnswer(i) {
+  testAnswers[currentQ].choice = i;
+  testAnswers[currentQ].correct = (i===shuffledQ[currentQ].ans);
+  renderTest();
+}
+
+function nextQ() {
+  recordTestAnswer(); currentQ++; renderTest();
+}
+function prevQ() {
+  recordTestAnswer(); currentQ--; renderTest();
+}
+function recordTestAnswer() {
+  DATA.testChoices[currentQ] = testAnswers[currentQ].choice;
+  DATA.testCorrect[currentQ] = testAnswers[currentQ].correct;
+  DATA.difficultyChoices[currentQ] = difficultyChoices[currentQ]||'medium';
+}
+
+function finishTest() {
+  clearInterval(testTimer);
+  recordTestAnswer();
+  for (let i=0;i<totalQ;i++) {
+    if (!DATA.difficultyChoices[i]) DATA.difficultyChoices[i]='medium';
+    if (DATA.testChoices[i]===undefined) DATA.testChoices[i]=null;
+    if (DATA.testCorrect[i]===undefined) DATA.testCorrect[i]=false;
+  }
+  const correct = DATA.testCorrect.filter(c=>c).length;
+  const pctRank = Math.max(1,Math.min(99,Math.round(50+(correct-6)*5+(Math.random()-.5)*16)));
+  document.getElementById('rank-display').textContent = '你答对了 '+correct+'/'+totalQ+' 题，在全体参与者中排名前 '+pctRank+'%';
+  goScreen(6);
+}
+
+// ==================== SCREEN 7: AGQ-R (DV - BEFORE manipulation check) ====================
+function buildAGQR() {
+  const items = [
+    {dim:'MAP',text:'我的目标是尽可能多地掌握测试中涉及的知识'},
+    {dim:'PAP',text:'我的目标是在这个测试中表现得比其他参与者更好'},
+    {dim:'MAP',text:'我希望通过这个测试学到新东西'},
+    {dim:'PAP',text:'我努力争取在排名中名列前茅'},
+    {dim:'MAV',text:'我担心自己没有尽可能全面地理解测试内容'},
+    {dim:'PAV',text:'我努力避免让别人觉得我能力不足'},
+    {dim:'MAP',text:'我追求的是对答题内容的深入理解'},
+    {dim:'PAP',text:'对我来说，比别人做得更好很重要'},
+    {dim:'MAV',text:'我的目标是避免学得不够深入'},
+    {dim:'PAV',text:'我害怕在这个测试中比其他参与者差'},
+    {dim:'MAV',text:'我担心自己达不到自己设定的学习标准'},
+    {dim:'PAV',text:'我的目标是避免在这个测试中表现糟糕'},
+  ];
+  document.getElementById('agqr-items').innerHTML = items.map((item,i)=>`
+    <div class="likert-group">
+      <div class="likert-item"><span class="q-text">${i+1}. ${item.text}</span>
+        <div class="likert-opts">${[1,2,3,4,5,6,7].map(v=>`
+          <input type="radio" name="agqr-${i}" id="agqr-${i}-${v}" value="${v}" onchange="checkAGQR()">
+          <label for="agqr-${i}-${v}">${v}</label>`).join('')}
+        </div>
+      </div>
+    </div>
+  `).join('')+'<div class="likert-anchors"><span>完全不符合</span><span>完全符合</span></div>';
+}
+
+function checkAGQR() {
+  const ok = [...Array(12).keys()].every(i=>document.querySelector('input[name="agqr-'+i+'"]:checked'));
+  document.getElementById('btn-agqr').disabled = !ok;
+}
+
+function saveAGQR() {
+  DATA.agqr = {};
+  for (let i=0;i<12;i++) DATA.agqr['item'+(i+1)] = +getRadio('agqr-'+i);
+  goScreen(8);
+}
+
+// ==================== SCREEN 8: MANIPULATION CHECK (AFTER DV) ====================
+function buildManipCheck() {
+  const items = [
+    {id:'gap',text:'在 Bimboola 社会中，最富有和最贫穷的人之间的经济差距有多大？',lo:'几乎没有差距',hi:'差距极大'},
+    {id:'ineq',text:'你认为 Bimboola 的收入分配不平等程度如何？',lo:'非常平等',hi:'非常不平等'},
+  ];
+  document.getElementById('manip-items').innerHTML = items.map((q,i)=>`
+    <div class="likert-group">
+      <div class="likert-item"><span class="q-text"><strong>${i+1}.</strong> ${q.text}</span>
+        <div class="likert-opts">${[1,2,3,4,5,6,7].map(v=>`
+          <input type="radio" name="manip-${i}" id="manip-${i}-${v}" value="${v}" onchange="checkManip()">
+          <label for="manip-${i}-${v}">${v}</label>`).join('')}
+        </div>
+      </div>
+      <div class="likert-anchors"><span>${q.lo}</span><span>${q.hi}</span></div>
+    </div>
+  `).join('');
+}
+
+function checkManip() {
+  const ok = [0,1].every(i=>document.querySelector('input[name="manip-'+i+'"]:checked'));
+  document.getElementById('btn-manip').disabled = !ok;
+}
+
+function saveManip() {
+  DATA.manipCheck = { q1:+getRadio('manip-0'), q2:+getRadio('manip-1') };
+  goScreen(9);
+}
+
+// ==================== SCREEN 9: MEDIATORS ====================
+function buildMediators() {
+  const compItems = [
+    '在 Bimboola 这样的社会中，人们必须与他人竞争才能成功',
+    'Bimboola 的社会氛围是竞争性的',
+    '在 Bimboola，成功意味着超越他人',
+    'Bimboola 社会的核心价值观是竞争而非合作',
+  ];
+  document.getElementById('comp-items').innerHTML = compItems.map((q,i)=>`
+    <div class="likert-group">
+      <div class="likert-item"><span class="q-text">${i+1}. ${q}</span>
+        <div class="likert-opts">${[1,2,3,4,5,6,7].map(v=>`
+          <input type="radio" name="comp-${i}" id="comp-${i}-${v}" value="${v}" onchange="checkMediators()">
+          <label for="comp-${i}-${v}">${v}</label>`).join('')}
+        </div>
+      </div>
+    </div>
+  `).join('');
+
+  const anxItems = [
+    '在 Bimboola 这样的收入分配下，我会担心自己的社会地位',
+    '在 Bimboola，我害怕落入更低的社会阶层',
+    'Bimboola 的收入差距让我对自己的未来感到不安',
+  ];
+  document.getElementById('anx-items').innerHTML = anxItems.map((q,i)=>`
+    <div class="likert-group">
+      <div class="likert-item"><span class="q-text">${i+1}. ${q}</span>
+        <div class="likert-opts">${[1,2,3,4,5,6,7].map(v=>`
+          <input type="radio" name="anx-${i}" id="anx-${i}-${v}" value="${v}" onchange="checkMediators()">
+          <label for="anx-${i}-${v}">${v}</label>`).join('')}
+        </div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function checkMediators() {
+  const compOk = [...Array(4).keys()].every(i=>document.querySelector('input[name="comp-'+i+'"]:checked'));
+  const anxOk = [...Array(3).keys()].every(i=>document.querySelector('input[name="anx-'+i+'"]:checked'));
+  document.getElementById('btn-mediators').disabled = !(compOk&&anxOk);
+}
+
+function saveMediators() {
+  DATA.competitiveness = {}; for (let i=0;i<4;i++) DATA.competitiveness['item'+(i+1)] = +getRadio('comp-'+i);
+  DATA.statusAnxiety = {}; for (let i=0;i<3;i++) DATA.statusAnxiety['item'+(i+1)] = +getRadio('anx-'+i);
+  goScreen(10);
+}
+
+// ==================== SCREEN 10: SUBJECTIVE SES ====================
+function buildSES() {
+  const ladder = document.getElementById('ses-ladder');
+  ladder.innerHTML = '';
+  for (let i=10;i>=1;i--) {
+    const rung = document.createElement('div');
+    rung.className = 'rung';
+    rung.textContent = '第 '+i+' 级';
+    rung.onclick = function(){
+      document.querySelectorAll('.rung').forEach(r=>r.classList.remove('picked'));
+      rung.classList.add('picked');
+      sesScore = i;
+      document.getElementById('ses-pick').textContent = '你选择了：第 '+i+' 级';
+      document.getElementById('btn-ses').disabled = false;
+    };
+    ladder.appendChild(rung);
+  }
+}
+
+function saveSES() { DATA.subjectiveSES = sesScore; goScreen(11); }
+
+// ==================== SCREEN 11: DEMOGRAPHICS + SDO ====================
+function buildDemographics() {
+  document.getElementById('demo-items').innerHTML = `
+    <div style="margin:10px 0;"><strong>性别</strong><br>
+      <label style="margin-right:16px;"><input type="radio" name="gender" value="male" onchange="checkDemo()"> 男</label>
+      <label style="margin-right:16px;"><input type="radio" name="gender" value="female" onchange="checkDemo()"> 女</label>
+      <label><input type="radio" name="gender" value="other" onchange="checkDemo()"> 其他</label></div>
+    <div style="margin:10px 0;"><strong>年龄</strong><br>
+      <input type="number" id="age" min="16" max="60" placeholder="请输入" oninput="checkDemo()" style="padding:6px 10px;border:1px solid var(--border);border-radius:6px;width:100px;font-family:inherit;"></div>
+    <div style="margin:10px 0;"><strong>专业类别</strong><br>
+      <select id="major" onchange="checkDemo()">
+        <option value="">请选择</option><option value="humanities">人文社科</option><option value="stem">理工科</option>
+        <option value="medicine">医学</option><option value="business">商科/经济</option>
+        <option value="art">艺术/体育</option><option value="other">其他</option></select></div>
+    <div style="margin:10px 0;"><strong>家庭月收入</strong><br>
+      <select id="income" onchange="checkDemo()">
+        <option value="">请选择</option><option value="0-3000">3,000以下</option><option value="3000-6000">3,000-6,000</option>
+        <option value="6000-10000">6,000-10,000</option><option value="10000-20000">10,000-20,000</option>
+        <option value="20000-50000">20,000-50,000</option><option value="50000+">50,000以上</option></select></div>
+    <div style="margin:10px 0;"><strong>父母最高教育水平</strong><br>
+      <select id="edu" onchange="checkDemo()">
+        <option value="">请选择</option><option value="junior">初中及以下</option><option value="senior">高中</option>
+        <option value="college">大专/本科</option><option value="master">硕士</option><option value="doctor">博士</option></select></div>
+    <div style="margin:10px 0;"><strong>政治倾向</strong><br>
+      <p style="font-size:.8rem;color:var(--text-muted);">"政府应该减少对经济的干预，让市场自由运作"</p>
+      <div class="likert-opts" style="margin-top:4px;">${[1,2,3,4,5,6,7].map(v=>`
+        <input type="radio" name="politics" id="pol-${v}" value="${v}" onchange="checkDemo()">
+        <label for="pol-${v}">${v}</label>`).join('')}
+      </div>
+      <div class="likert-anchors"><span>完全不同意</span><span>完全同意</span></div></div>`;
+
+  const sdoItems = [
+    '有些群体就是比其他群体更优越',
+    '为了得到想要的东西，必要时可以使用武力对付其他群体',
+    '劣等群体就应该安于现状',
+    '所有群体都应该有平等的机会',
+  ];
+  document.getElementById('sdo-items').innerHTML = sdoItems.map((q,i)=>`
+    <div class="likert-group">
+      <div class="likert-item"><span class="q-text">${i+1}. ${q}${i===3?' <span style="color:var(--text-muted);font-size:.75rem;">(反向计分)</span>':''}</span>
+        <div class="likert-opts">${[1,2,3,4,5,6,7].map(v=>`
+          <input type="radio" name="sdo-${i}" id="sdo-${i}-${v}" value="${v}" onchange="checkDemo()">
+          <label for="sdo-${i}-${v}">${v}</label>`).join('')}
+        </div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function checkDemo() {
+  const gender = document.querySelector('input[name="gender"]:checked');
+  const age = document.getElementById('age').value;
+  const major = document.getElementById('major').value;
+  const income = document.getElementById('income').value;
+  const edu = document.getElementById('edu').value;
+  const politics = document.querySelector('input[name="politics"]:checked');
+  const sdoOk = [...Array(4).keys()].every(i=>document.querySelector('input[name="sdo-'+i+'"]:checked'));
+  const ok = gender&&age&&major&&income&&edu&&politics&&sdoOk;
+  document.getElementById('btn-demo').disabled = !ok;
+}
+
+function saveDemographics() {
+  DATA.demographics = {
+    gender: document.querySelector('input[name="gender"]:checked')?.value,
+    age: document.getElementById('age').value,
+    major: document.getElementById('major').value,
+    income: document.getElementById('income').value,
+    education: document.getElementById('edu').value,
+    politics: +getRadio('politics'),
+  };
+  DATA.sdo = [];
+  for (let i=0;i<4;i++) DATA.sdo.push(+getRadio('sdo-'+i));
+  goScreen(12);
+}
+
+// ==================== DATA EXPORT ====================
+function downloadData() {
+  const mapItems = [0,1,6].map(i=>DATA.agqr['item'+(i+1)]).filter(v=>v);
+  const mavItems = [4,8,10].map(i=>DATA.agqr['item'+(i+1)]).filter(v=>v);
+  const papItems = [1,3,7].map(i=>DATA.agqr['item'+(i+1)]).filter(v=>v);
+  const pavItems = [5,9,11].map(i=>DATA.agqr['item'+(i+1)]).filter(v=>v);
+
+  const avg = arr=>arr.length?(arr.reduce((a,b)=>a+b,0)/arr.length).toFixed(2):null;
+
+  const summary = {
+    ...DATA,
+    scores: {
+      MAP: avg(mapItems), MAV: avg(mavItems), PAP: avg(papItems), PAV: avg(pavItems),
+      competitiveness: avg(Object.values(DATA.competitiveness)),
+      statusAnxiety: avg(Object.values(DATA.statusAnxiety)),
+      correctCount: DATA.testCorrect.filter(c=>c).length,
+      easyChoices: DATA.difficultyChoices.filter(d=>d==='easy').length,
+      mediumChoices: DATA.difficultyChoices.filter(d=>d==='medium').length,
+      hardChoices: DATA.difficultyChoices.filter(d=>d==='hard').length,
+      sdoTotal: DATA.sdo.length? (DATA.sdo[0]+DATA.sdo[1]+DATA.sdo[2]+(8-DATA.sdo[3]))/4 : null,
+    }
+  };
+
+  const blob = new Blob([JSON.stringify(summary,null,2)],{type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = 'bimboola_data_'+CONDITION+'_'+Date.now()+'.json';
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+// ==================== INIT ====================
+console.log('Bimboola Experiment v2.0 initialized. Condition:', CONDITION);
+console.log('Data stored locally. Download JSON at the end, or configure a POST endpoint in downloadData().');
+</script>
+</body>
+</html>
